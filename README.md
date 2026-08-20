@@ -66,3 +66,29 @@ curl -H "Authorization: Bearer alice-secret-token" http://localhost:5000/legacy-
 
 This demonstrates NIST SP 800-207 Tenet 2 and Tenet 6 ("never trust, always verify") applied to systems that cannot natively support modern identity protocols — a common real-world challenge covered in my thesis research.
 
+## Bonus Feature: Dynamic Trust Score (Equation 1.3)
+
+Beyond simple identity checks, this project also implements the **Weighted Trust Score** formula from Chapter 1.3.2 of my thesis:
+TS = Σ(ωi · Fi) − R
+
+Instead of a plain yes/no identity check, the `/legacy-data-trust` endpoint calculates a live trust score using three weighted factors — Identity, Device Health, and Context — minus a real-time Risk score. Access is only granted if the score clears a threshold (70). This demonstrates **NIST Tenet 4** (access determined by *dynamic* policy, not static rules).
+
+### Try it yourself
+
+**Good conditions → ALLOWED:**
+```bash
+curl -H "Authorization: Bearer alice-secret-token" -H "X-Device-Health: 90" -H "X-Context-Score: 90" -H "X-Risk-Score: 5" http://localhost:5000/legacy-data-trust
+```
+
+**Poor conditions → DENIED (same user, same token):**
+```bash
+curl -H "Authorization: Bearer alice-secret-token" -H "X-Device-Health: 20" -H "X-Context-Score: 10" -H "X-Risk-Score: 60" http://localhost:5000/legacy-data-trust
+```
+
+### Example result
+```json
+{"decision":"DENIED - trust score too low","threshold":70,"trust_score":-11.0}
+```
+
+This proves that identical credentials can produce **different access outcomes** depending on device health, context, and current risk — exactly the "never trust, always verify" principle Zero Trust requires, even for a single already-authenticated user.
+
